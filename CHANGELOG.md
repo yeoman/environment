@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.9.1](https://github.com/yeoman/environment/compare/v8.9.0...v8.9.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* report a local generator that does not exist ([#898](https://github.com/yeoman/environment/issues/898)) ([78a1593](https://github.com/yeoman/environment/commit/78a1593cd0e208b68cd9a41684226a00a3e7706b))
+* report no generator found for a string that is not a namespace ([#900](https://github.com/yeoman/environment/issues/900)) ([37c135a](https://github.com/yeoman/environment/commit/37c135a806de30cb4c4647597108083b947fe316))
+
 ## [8.9.0](https://github.com/yeoman/environment/compare/v8.8.0...v8.9.0) (2026-11-20)
 
 
