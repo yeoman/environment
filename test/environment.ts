@@ -333,6 +333,18 @@ for (const generatorVersion of allVersions) {
         expect(() => env.create('i:do:not:exist')).toThrow();
       });
 
+      for (const generatorPath of [
+        './does/not/exist.js',
+        '../does/not/exist.js',
+        'does/not/exist.js',
+        path.resolve('does/not/exist.js'),
+        'C:\\does\\not\\exist.js',
+      ]) {
+        it(`throws that the local generator ${generatorPath} does not exist`, async function () {
+          expect(() => env.create(generatorPath)).toThrow(`The local generator "${generatorPath}" does not exist.`);
+        });
+      }
+
       it('add the env as property on the generator', async function () {
         expect((await env.create('stub')).env).toEqual(env);
       });
@@ -661,6 +673,12 @@ for (const generatorVersion of allVersions) {
       it('returns the generator', async function () {
         const runReturnValue = env.run('stub:run');
         expect(runReturnValue instanceof Promise).toBeTruthy();
+      });
+
+      it('rejects with the resolved path of a relative local generator that does not exist', async function () {
+        await expect(env.run('./does/not/exist.js')).rejects.toThrow(
+          `The local generator "${path.resolve('does/not/exist.js')}" does not exist.`,
+        );
       });
 
       it('correctly rejects promise on generator not found error', function (done) {

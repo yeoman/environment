@@ -391,6 +391,11 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
       }
 
       if (typeof Generator !== 'function') {
+        if (typeof namespaceOrPath === 'string' && !namespace && !meta) {
+          // Not a namespace: a path, which does not resolve to a generator.
+          throw new Error(`The local generator "${namespaceOrPath}" does not exist.`);
+        }
+
         throw new TypeError(
           `${chalk.red(`You don't seem to have a generator with the name “${namespace?.generatorHint}” installed.`)}\n` +
             `But help is on the way:\n\n` +
