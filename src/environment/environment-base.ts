@@ -392,8 +392,8 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
 
       if (typeof Generator !== 'function') {
         if (typeof namespaceOrPath === 'string' && !namespace && !meta) {
-          // Not a namespace: a path, which does not resolve to a generator.
-          throw new Error(`The local generator "${namespaceOrPath}" does not exist.`);
+          // Not a namespace, and not resolved as the path of a generator.
+          throw new Error(`No generator found at "${namespaceOrPath}": it is not a namespace, nor the path of a generator.`);
         }
 
         throw new TypeError(

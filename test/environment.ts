@@ -1,6 +1,7 @@
 /* eslint-disable unicorn/no-await-expression-member */
 import events from 'node:events';
 import fs from 'node:fs';
+import os from 'node:os';
 import path, { dirname, join } from 'node:path';
 import process from 'node:process';
 import util from 'node:util';
@@ -340,8 +341,25 @@ for (const generatorVersion of allVersions) {
         path.resolve('does/not/exist.js'),
         'C:\\does\\not\\exist.js',
       ]) {
-        it(`throws that the local generator ${generatorPath} does not exist`, async function () {
-          expect(() => env.create(generatorPath)).toThrow(`The local generator "${generatorPath}" does not exist.`);
+        it(`throws that no generator is found at ${generatorPath}`, async function () {
+          expect(() => env.create(generatorPath)).toThrow(
+            `No generator found at "${generatorPath}": it is not a namespace, nor the path of a generator.`,
+          );
+        });
+      }
+
+      it('throws that no generator is found at a path that exists without a generator', async function () {
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yeoman-environment-'));
+        try {
+          expect(() => env.create(folder)).toThrow(`No generator found at "${folder}"`);
+        } finally {
+          fs.rmSync(folder, { recursive: true });
+        }
+      });
+
+      for (const invalid of ['MyGen', 'foo bar']) {
+        it(`throws that no generator is found at ${invalid}`, async function () {
+          expect(() => env.create(invalid)).toThrow(`No generator found at "${invalid}"`);
         });
       }
 
@@ -675,10 +693,8 @@ for (const generatorVersion of allVersions) {
         expect(runReturnValue instanceof Promise).toBeTruthy();
       });
 
-      it('rejects with the resolved path of a relative local generator that does not exist', async function () {
-        await expect(env.run('./does/not/exist.js')).rejects.toThrow(
-          `The local generator "${path.resolve('does/not/exist.js')}" does not exist.`,
-        );
+      it('rejects with the resolved path of a relative path without a generator', async function () {
+        await expect(env.run('./does/not/exist.js')).rejects.toThrow(`No generator found at "${path.resolve('does/not/exist.js')}"`);
       });
 
       it('correctly rejects promise on generator not found error', function (done) {
