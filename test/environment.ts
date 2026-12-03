@@ -1,7 +1,6 @@
 /* eslint-disable unicorn/no-await-expression-member */
 import events from 'node:events';
 import fs from 'node:fs';
-import os from 'node:os';
 import path, { dirname, join } from 'node:path';
 import process from 'node:process';
 import util from 'node:util';
@@ -13,6 +12,7 @@ import { TestAdapter } from '@yeoman/adapter/testing';
 import type { BaseGeneratorConstructor, GeneratorFeatures, GeneratorOptions } from '@yeoman/types';
 import type YeomanGenerator from '@yeoman-environment/generator-tests/generator-v8';
 import Environment, { createEnv as createEnvironment } from '../src/index.ts';
+import helpers from './helpers.ts';
 import { resolveModulePath } from '../src/environment/resolve.ts';
 import { allVersions, generator4, importGenerator, isGreaterThan6, isLegacyVersion } from './generators/generator-versions.ts';
 
@@ -349,11 +349,11 @@ for (const generatorVersion of allVersions) {
       }
 
       it('throws that no generator is found at a path that exists without a generator', async function () {
-        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'yeoman-environment-'));
+        const result = await helpers.prepareTemporaryDir().withFiles({ 'README.md': 'Not a generator' }).commitFiles().run();
         try {
-          expect(() => env.create(folder)).toThrow(`No generator found at "${folder}"`);
+          expect(() => env.create(result.cwd)).toThrow(`No generator found at "${result.cwd}"`);
         } finally {
-          fs.rmSync(folder, { recursive: true });
+          result.cleanup();
         }
       });
 
