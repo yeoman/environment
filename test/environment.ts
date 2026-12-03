@@ -12,6 +12,7 @@ import { TestAdapter } from '@yeoman/adapter/testing';
 import type { BaseGeneratorConstructor, GeneratorFeatures, GeneratorOptions } from '@yeoman/types';
 import type YeomanGenerator from '@yeoman-environment/generator-tests/generator-v8';
 import Environment, { createEnv as createEnvironment } from '../src/index.ts';
+import helpers from './helpers.ts';
 import { resolveModulePath } from '../src/environment/resolve.ts';
 import { allVersions, generator4, importGenerator, isGreaterThan6, isLegacyVersion } from './generators/generator-versions.ts';
 
@@ -340,8 +341,25 @@ for (const generatorVersion of allVersions) {
         path.resolve('does/not/exist.js'),
         'C:\\does\\not\\exist.js',
       ]) {
-        it(`throws that the local generator ${generatorPath} does not exist`, async function () {
-          expect(() => env.create(generatorPath)).toThrow(`The local generator "${generatorPath}" does not exist.`);
+        it(`throws that no generator is found at ${generatorPath}`, async function () {
+          expect(() => env.create(generatorPath)).toThrow(
+            `No generator found at "${generatorPath}": it is not a namespace, nor the path of a generator.`,
+          );
+        });
+      }
+
+      it('throws that no generator is found at a path that exists without a generator', async function () {
+        const result = await helpers.prepareTemporaryDir().withFiles({ 'README.md': 'Not a generator' }).commitFiles().run();
+        try {
+          expect(() => env.create(result.cwd)).toThrow(`No generator found at "${result.cwd}"`);
+        } finally {
+          result.cleanup();
+        }
+      });
+
+      for (const invalid of ['MyGen', 'foo bar']) {
+        it(`throws that no generator is found at ${invalid}`, async function () {
+          expect(() => env.create(invalid)).toThrow(`No generator found at "${invalid}"`);
         });
       }
 
@@ -675,10 +693,8 @@ for (const generatorVersion of allVersions) {
         expect(runReturnValue instanceof Promise).toBeTruthy();
       });
 
-      it('rejects with the resolved path of a relative local generator that does not exist', async function () {
-        await expect(env.run('./does/not/exist.js')).rejects.toThrow(
-          `The local generator "${path.resolve('does/not/exist.js')}" does not exist.`,
-        );
+      it('rejects with the resolved path of a relative path without a generator', async function () {
+        await expect(env.run('./does/not/exist.js')).rejects.toThrow(`No generator found at "${path.resolve('does/not/exist.js')}"`);
       });
 
       it('correctly rejects promise on generator not found error', function (done) {
