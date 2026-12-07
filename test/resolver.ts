@@ -168,7 +168,6 @@ describe('Environment Resolver', async function () {
       expect(await env.get('esm:mjs')).toBeTruthy();
 
       // Js generators takes precedence
-      // eslint-disable-next-line import-x/extensions
       expect(await env.get('ts-js:app')).toEqual(require('./fixtures/generator-ts-js/generators/app/index.js'));
 
       // Register generators in scoped packages
@@ -250,7 +249,6 @@ describe('Environment Resolver', async function () {
         expect(await env.get('ts:app')).toBeTruthy();
 
         // Js generators takes precedence
-        // eslint-disable-next-line import-x/extensions
         expect(await env.get('ts-js:app')).toEqual(require('./fixtures/generator-ts-js/generators/app/index.js'));
 
         // Register generators in scoped packages
@@ -305,7 +303,6 @@ describe('Environment Resolver', async function () {
         expect(await env.get('ts:app')).toBeTruthy();
 
         // Js generators takes precedence', async function () {
-        // eslint-disable-next-line import-x/extensions
         expect(await env.get('ts-js:app')).toEqual(require('./fixtures/generator-ts-js/generators/app/index.js'));
 
         // Register generators in scoped packages', async function () {
