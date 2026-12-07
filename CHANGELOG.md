@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.10.0](https://github.com/yeoman/environment/compare/v8.9.1...v8.10.0) (2026-12-07)
+
+
+### Features
+
+* accept @yeoman/adapter 6 ([#902](https://github.com/yeoman/environment/issues/902)) ([eae2193](https://github.com/yeoman/environment/commit/eae219328e9fadee1a0840e450a5e66f31b91a2b))
+
 ## [8.9.1](https://github.com/yeoman/environment/compare/v8.9.0...v8.9.1) (2026-12-03)
 
 
