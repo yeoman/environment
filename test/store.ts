@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'expect-node';
+import { afterEach, beforeEach, describe, exnode, expect, it } from 'expect-node';
 import { Store } from '../src/store/index.ts';
 
 const require = createRequire(import.meta.url);
@@ -196,6 +196,42 @@ describe('Store', async () => {
       expect(generators.every(generator => generator.registered)).toBe(true);
       expect(store.namespaces()).toEqual(expect.arrayContaining(['esm:app', 'esm:create']));
       expect(store.getMeta('esm:app')?.packagePath).toBe(esmPackage);
+    });
+
+    it('#lookupSync() logs the generators it cannot register through the adapter of the environment of the lookup', () => {
+      const error = exnode.fn();
+      const generators = store.lookupSync({
+        packagePaths: [esmPackage],
+        env: { adapter: { log: { error } } } as any,
+        filter() {
+          throw new Error('a filter error');
+        },
+      });
+      expect(generators.some(generator => generator.registered)).toBe(false);
+      expect(error).toHaveBeenCalledWith(
+        'Unable to register %s (Error: %s)',
+        expect.any(String),
+        expect.objectContaining({ message: 'a filter error' }),
+      );
+    });
+
+    it('#lookupSync() logs the generators it cannot register to the console without an environment', () => {
+      const consoleError = exnode.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        store.lookupSync({
+          packagePaths: [esmPackage],
+          filter() {
+            throw new Error('a filter error');
+          },
+        });
+        expect(consoleError).toHaveBeenCalledWith(
+          'Unable to register %s (Error: %s)',
+          expect.any(String),
+          expect.objectContaining({ message: 'a filter error' }),
+        );
+      } finally {
+        consoleError.mockRestore();
+      }
     });
 
     it('#lookupSync() uses the lookup options shared by the store, the options of the lookup taking precedence', () => {

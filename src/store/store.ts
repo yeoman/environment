@@ -511,7 +511,13 @@ export default class Store {
           return Boolean(lookupOptions.singleResult);
         }
       } catch (error) {
-        console.error('Unable to register %s (Error: %s)', filePath, error);
+        // Through the adapter of the environment, if any.
+        const log = (env ?? this.environment)?.adapter?.log;
+        if (log) {
+          log.error('Unable to register %s (Error: %s)', filePath, error);
+        } else {
+          console.error('Unable to register %s (Error: %s)', filePath, error);
+        }
       }
 
       generators.push({ resolved: filePath, namespace: namespace!, filePath, packagePath, registered: false });
