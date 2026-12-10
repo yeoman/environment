@@ -697,6 +697,13 @@ for (const generatorVersion of allVersions) {
         await expect(env.run('./does/not/exist.js')).rejects.toThrow(`No generator found at "${path.resolve('does/not/exist.js')}"`);
       });
 
+      it('resolves a relative path from the cwd of the environment', async function () {
+        const environment = new Environment({ cwd: path.join(__dirname, 'fixtures') });
+        await expect(environment.run('./does/not/exist.js')).rejects.toThrow(
+          `No generator found at "${path.join(__dirname, 'fixtures/does/not/exist.js')}"`,
+        );
+      });
+
       it('correctly rejects promise on generator not found error', function (done) {
         env.run('@dummyscope/package').catch(() => {
           done();
@@ -1125,6 +1132,16 @@ for (const generatorVersion of allVersions) {
 
       it('fallback to requiring generator from a file path', async function () {
         expect(await env.get(path.join(__dirname, './fixtures/generator-mocha'))).toEqual(generator);
+      });
+
+      it('resolves a relative file path from the cwd of the environment', async function () {
+        const environment = new Environment({ cwd: path.join(__dirname, 'fixtures') });
+        const meta = environment.findMeta('generator-mocha/index.js');
+        expect({ namespace: meta?.namespace, resolved: meta?.resolved }).toEqual({
+          namespace: 'mocha',
+          resolved: path.join(__dirname, 'fixtures/generator-mocha/index.js'),
+        });
+        expect(await environment.get('generator-mocha/index.js')).toEqual(generator);
       });
 
       it('returns undefined if namespace is not found', async function () {

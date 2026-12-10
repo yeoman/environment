@@ -219,6 +219,22 @@ describe('Environment Resolver', async function () {
       });
     });
 
+    describe('when the cwd of the environment is not the one of the process', async () => {
+      before(() => {
+        process.chdir(__dirname);
+      });
+
+      after(() => {
+        process.chdir(projectRoot);
+      });
+
+      it('registers the local generators of the cwd of the environment', async function () {
+        const environment = new Environment({ cwd: projectRoot });
+        await environment.lookup({ localOnly: true });
+        expect(await environment.get('dummy:app')).toBeTruthy();
+      });
+    });
+
     describe('when node_modules is a symlink', async () => {
       before(() => {
         if (!fs.existsSync(path.resolve('orig'))) {

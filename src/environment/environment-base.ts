@@ -328,9 +328,12 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
     }
 
     try {
-      const resolved = resolveModulePath(namespaceOrPath);
+      // A relative path is relative to the environment, and gives the namespace.
+      const resolved = resolveModulePath(namespaceOrPath, undefined, this.cwd);
       if (resolved) {
-        return this.store.add({ resolved, namespace: this.namespace(resolved) }, undefined, { env: this.asEnvironment() }) as GeneratorMeta;
+        return this.store.add({ resolved: resolve(this.cwd, resolved), namespace: this.namespace(resolved) }, undefined, {
+          env: this.asEnvironment(),
+        }) as GeneratorMeta;
       }
     } catch {
       // ignore error
@@ -711,7 +714,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
    * registered as `dummy:yo` generator.
    */
   async lookup(options?: EnvironmentLookupOptions): Promise<LookupGeneratorMeta[]> {
-    return this.store.lookupSync({ ...options, env: this.asEnvironment() }) as LookupGeneratorMeta[];
+    return this.store.lookupSync({ cwd: this.cwd, ...options, env: this.asEnvironment() }) as LookupGeneratorMeta[];
   }
 
   /**
