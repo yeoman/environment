@@ -196,6 +196,8 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
   protected compatibilityMode?: false | 'v4';
 
   private contextStore: Map<string, Map<string, any>> = new Map();
+  /** Aborts the run when the adapter has no signal to abort: `signal` and `abort` are optional members of an adapter. */
+  private readonly runAbortController = new AbortController();
 
   /** The listeners of the environment on its mem-fs, removed once its run settles. */
   private readonly sharedFsListeners = new Set<(filePath: string) => void>();
@@ -593,7 +595,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
       // Backward compatibility
       const oldGenerator: any = generator;
       if (!oldGenerator.options.forwardErrorToEnvironment) {
-        oldGenerator.on('error', (error: any) => this.adapter.abort(error));
+        oldGenerator.on('error', (error: any) => this.abortRun(error));
       }
 
       oldGenerator.promise = oldGenerator.run();
@@ -880,15 +882,28 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
   }
 
   /**
+   * Aborts the run through the signal of the adapter, or through the one of the environment if the adapter has no signal
+   * to abort.
+   */
+  private abortRun(error: unknown) {
+    this.adapter.abort?.(error);
+    if (!this.adapter.abort || !this.adapter.signal) {
+      this.runAbortController.abort(error);
+    }
+  }
+
+  /**
    * Start Environment queue
    * @param {Object} options - Conflicter options.
    */
   protected async start(options: any) {
     // The adapter and the mem-fs may outlive the environment: the listeners of the run on them are removed once it settles.
-    let onAbort: (() => Promise<void>) | undefined;
+    const abortListeners = new Map<AbortSignal, () => Promise<void>>();
     return new Promise<void>((resolve, reject) => {
-      if (this.adapter.signal?.aborted) {
-        return reject(this.adapter.signal.reason);
+      const signals = [this.adapter.signal, this.runAbortController.signal].filter(signal => signal !== undefined);
+      const abortedSignal = signals.find(signal => signal.aborted);
+      if (abortedSignal) {
+        return reject(abortedSignal.reason);
       }
 
       Object.assign(this.options, removePropertiesWithNullishValues(pick(options, ['skipInstall', 'nodePackageManager'])));
@@ -912,7 +927,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
       let errorEmitted = false;
       this.on('error', error => {
         errorEmitted = true;
-        this.adapter.abort(error);
+        this.abortRun(error);
       });
 
       this.once('end', async () => {
@@ -923,7 +938,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
       /*
        * For backward compatibility
        */
-      this.on('generator:reject', error => this.adapter.abort(error));
+      this.on('generator:reject', error => this.abortRun(error));
 
       /*
        * For backward compatibility
@@ -932,7 +947,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
         this.emit('end');
       });
 
-      this.runLoop.on('error', (error: any) => this.adapter.abort(error));
+      this.runLoop.on('error', (error: any) => this.abortRun(error));
 
       this.runLoop.on('paused', () => {
         this.emit('paused');
@@ -943,22 +958,25 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
         this.emit('end');
       });
 
-      onAbort = async () => {
-        const reason = this.adapter.signal.reason;
-        if (!errorEmitted) {
-          this.emit('error', reason);
-        }
-        this.runLoop.pause();
-        await this.adapter.onIdle?.();
-        reject(reason);
-      };
-      this.adapter.signal?.addEventListener('abort', onAbort);
+      for (const signal of signals) {
+        const onAbort = async () => {
+          const { reason } = signal;
+          if (!errorEmitted) {
+            this.emit('error', reason);
+          }
+          this.runLoop.pause();
+          await this.adapter.onIdle?.();
+          reject(reason);
+        };
+        abortListeners.set(signal, onAbort);
+        signal.addEventListener('abort', onAbort);
+      }
 
       this.emit('run');
       this.runLoop.start();
     }).finally(() => {
-      if (onAbort) {
-        this.adapter.signal?.removeEventListener('abort', onAbort);
+      for (const [signal, onAbort] of abortListeners) {
+        signal.removeEventListener('abort', onAbort);
       }
       for (const listener of this.sharedFsListeners) {
         this.offSharedFsChange(listener);

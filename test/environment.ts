@@ -1304,3 +1304,67 @@ describe('Environment with an adapter and a mem-fs that outlive the run', () => 
     expect(listenersLeft()).toEqual({ abort: 0, change: 0 });
   });
 });
+
+describe('Environment with an adapter without signal or abort', () => {
+  // A generator whose task fails.
+  const FailingGenerator = class extends events.EventEmitter {
+    options: any;
+    env: any;
+
+    constructor(_arguments: string[], options: any) {
+      super();
+      this.options = options;
+      this.env = options.env;
+    }
+
+    destinationRoot() {
+      return this.env.cwd;
+    }
+
+    async queueTasks() {
+      this.env.queueTask('default', () => {
+        throw new Error('some error');
+      });
+    }
+  };
+
+  // The members of the adapter type: `signal` and `abort` are optional.
+  const createAdapter = (members: { abort?: () => void } = {}) => ({
+    log: new TestAdapter().log,
+    prompt: async () => ({}),
+    close() {},
+    ...members,
+  });
+
+  // What a run gives within a second.
+  const settleWithin = async (run: Promise<unknown>) => {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        run.then(
+          () => 'resolved',
+          (error: Error) => `rejected: ${error.message}`,
+        ),
+        new Promise(resolve => {
+          timer = setTimeout(() => resolve('pending'), 1000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  it('rejects the run with the error of a task when the adapter has no signal', async function () {
+    const abort = exnode.fn();
+    const env = new Environment({ adapter: createAdapter({ abort }) as any, skipInstall: true });
+    env.register(FailingGenerator as any, { namespace: 'failing:run' });
+    expect(await settleWithin(env.run('failing:run'))).toBe('rejected: some error');
+    expect(abort).toHaveBeenCalledWith(expect.objectContaining({ message: 'some error' }));
+  });
+
+  it('rejects the run with the error of a task when the adapter has neither', async function () {
+    const env = new Environment({ adapter: createAdapter() as any, skipInstall: true });
+    env.register(FailingGenerator as any, { namespace: 'failing:run' });
+    expect(await settleWithin(env.run('failing:run'))).toBe('rejected: some error');
+  });
+});
