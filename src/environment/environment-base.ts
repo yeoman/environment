@@ -197,6 +197,9 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
 
   private contextStore: Map<string, Map<string, any>> = new Map();
 
+  /** The listeners of the environment on its mem-fs, removed once its run settles. */
+  private readonly sharedFsListeners = new Set<(filePath: string) => void>();
+
   constructor(options: EnvironmentOptions = {}) {
     super();
 
@@ -851,7 +854,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
       );
     };
 
-    this.sharedFs.on('change', file => {
+    this.onSharedFsChange(file => {
       if (file === join(npmCwd, 'package.json')) {
         queueInstallTask();
       }
@@ -863,10 +866,26 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
   }
 
   /**
+   * Listens to the changes of the mem-fs until the run settles: a mem-fs shared with other environments does not keep
+   * this one once it has ended.
+   */
+  private onSharedFsChange(listener: (filePath: string) => void) {
+    this.sharedFsListeners.add(listener);
+    this.sharedFs.on('change', listener);
+  }
+
+  private offSharedFsChange(listener: (filePath: string) => void) {
+    this.sharedFsListeners.delete(listener);
+    this.sharedFs.removeListener('change', listener);
+  }
+
+  /**
    * Start Environment queue
    * @param {Object} options - Conflicter options.
    */
   protected async start(options: any) {
+    // The adapter and the mem-fs may outlive the environment: the listeners of the run on them are removed once it settles.
+    let onAbort: (() => Promise<void>) | undefined;
     return new Promise<void>((resolve, reject) => {
       if (this.adapter.signal?.aborted) {
         return reject(this.adapter.signal.reason);
@@ -924,7 +943,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
         this.emit('end');
       });
 
-      this.adapter.signal?.addEventListener('abort', async () => {
+      onAbort = async () => {
         const reason = this.adapter.signal.reason;
         if (!errorEmitted) {
           this.emit('error', reason);
@@ -932,10 +951,18 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
         this.runLoop.pause();
         await this.adapter.onIdle?.();
         reject(reason);
-      });
+      };
+      this.adapter.signal?.addEventListener('abort', onAbort);
 
       this.emit('run');
       this.runLoop.start();
+    }).finally(() => {
+      if (onAbort) {
+        this.adapter.signal?.removeEventListener('abort', onAbort);
+      }
+      for (const listener of this.sharedFsListeners) {
+        this.offSharedFsChange(listener);
+      }
     });
   }
 
@@ -954,11 +981,11 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
             const file = this.sharedFs.get(filePath);
             if (isFilePending(file)) {
               queueCommit();
-              this.sharedFs.removeListener('change', changedFileHandler);
+              this.offSharedFsChange(changedFileHandler);
             }
           };
 
-          this.sharedFs.on('change', changedFileHandler);
+          this.onSharedFsChange(changedFileHandler);
 
           debug('Running conflicts');
           const { customCommitTask = async () => commitSharedFsTask(this) } = this.composedStore;

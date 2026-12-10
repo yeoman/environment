@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { after, afterEach, before, beforeEach, describe, exnode, expect, it } from 'expect-node';
 import { QueuedAdapter } from '@yeoman/adapter';
 import { TestAdapter } from '@yeoman/adapter/testing';
+import { create as createMemFs } from 'mem-fs';
 import type { BaseGeneratorConstructor, GeneratorFeatures, GeneratorOptions } from '@yeoman/types';
 import type YeomanGenerator from '@yeoman-environment/generator-tests/generator-v8';
 import Environment, { createEnv as createEnvironment } from '../src/index.ts';
@@ -1210,3 +1211,58 @@ for (const generatorVersion of allVersions) {
     });
   });
 }
+
+describe('Environment with an adapter and a mem-fs that outlive the run', () => {
+  // A generator that leaves no listener of its own on the mem-fs: the ones left are of the environment.
+  const createPlainGenerator = (task: () => void) =>
+    class extends events.EventEmitter {
+      options: any;
+      env: any;
+
+      constructor(_arguments: string[], options: any) {
+        super();
+        this.options = options;
+        this.env = options.env;
+      }
+
+      destinationRoot() {
+        return this.env.cwd;
+      }
+
+      async queueTasks() {
+        this.env.queueTask('default', task);
+      }
+    };
+
+  let adapter: TestAdapter;
+  let sharedFs: ReturnType<typeof createMemFs>;
+  let env: Environment;
+
+  beforeEach(() => {
+    adapter = new TestAdapter();
+    sharedFs = createMemFs();
+    env = new Environment({ adapter, sharedFs: sharedFs as any, skipInstall: true });
+    env.register(createPlainGenerator(() => {}) as any, { namespace: 'plain:run' });
+    env.register(
+      createPlainGenerator(() => {
+        throw new Error('some error');
+      }) as any,
+      { namespace: 'failing:run' },
+    );
+  });
+
+  const listenersLeft = () => ({
+    abort: events.getEventListeners(adapter.signal!, 'abort').length,
+    change: sharedFs.listenerCount('change'),
+  });
+
+  it('removes its listeners from them once the run ends', async function () {
+    await env.run('plain:run');
+    expect(listenersLeft()).toEqual({ abort: 0, change: 0 });
+  });
+
+  it('removes its listeners from them once the run fails', async function () {
+    await expect(env.run('failing:run')).rejects.toThrow('some error');
+    expect(listenersLeft()).toEqual({ abort: 0, change: 0 });
+  });
+});
