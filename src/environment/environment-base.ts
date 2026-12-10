@@ -161,7 +161,7 @@ const getComposeOptions = (...varargs: any[]): ComposeOptions => {
     return { generatorArgs: generatorArguments, generatorOptions, schedule: composeOptions };
   }
 
-  return {};
+  return { generatorArgs: generatorArguments, generatorOptions };
 };
 
 /**

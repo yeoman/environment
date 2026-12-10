@@ -468,6 +468,44 @@ for (const generatorVersion of allVersions) {
         });
       });
 
+      describe('with the legacy signatures', () => {
+        let captured: [string[], Record<string, unknown>] | undefined;
+
+        beforeEach(function () {
+          captured = undefined;
+          env.register(
+            class extends Generator {
+              constructor(arguments_?: string[], options?: GeneratorOptions) {
+                super(arguments_, options);
+                captured = [arguments_!, options!];
+              }
+
+              aTask() {}
+            },
+            { namespace: 'legacy:compose' },
+          );
+        });
+
+        it('should pass the options', async function () {
+          // @ts-expect-error legacy signature
+          await env.composeWith('legacy:compose', { foo: 'bar' });
+          expect(captured?.[1].foo).toBe('bar');
+        });
+
+        it('should pass the arguments', async function () {
+          // @ts-expect-error legacy signature
+          await env.composeWith('legacy:compose', ['an-argument']);
+          expect(captured?.[0]).toEqual(['an-argument']);
+        });
+
+        it('should pass the arguments and the options', async function () {
+          // @ts-expect-error legacy signature
+          await env.composeWith('legacy:compose', ['an-argument'], { foo: 'bar' });
+          expect(captured?.[0]).toEqual(['an-argument']);
+          expect(captured?.[1].foo).toBe('bar');
+        });
+      });
+
       it('should emit a compose event', function (done) {
         env.once('compose', (namespace, generator) => {
           expect(namespace === 'stub').toBeTruthy();
