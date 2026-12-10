@@ -25,7 +25,7 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/index.d.js",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
     "./store": {
@@ -35,7 +35,7 @@
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
-  "types": "./dist/index.d.js",
+  "types": "./dist/index.d.ts",
   "bin": {
     "yoe": "bin/bin.cjs"
   },
