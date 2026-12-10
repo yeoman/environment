@@ -374,7 +374,7 @@ class FullEnvironment extends EnvironmentBase {
     }
 
     if (name.startsWith('.')) {
-      name = resolve(name);
+      name = resolve(this.cwd, name);
     }
 
     this.loadEnvironmentOptions(options);

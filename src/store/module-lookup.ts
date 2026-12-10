@@ -23,6 +23,8 @@ const debug = createdLogger('yeoman:environment');
 export type ModuleLookupOptions = {
   /** Set true to skip lookups of globally-installed generators */
   localOnly?: boolean;
+  /** The folder whose `node_modules`, and the ones of its parents, are the local ones: the cwd of the process by default */
+  cwd?: string;
   /** Paths to look for generators */
   packagePaths?: string[];
   /** Repository paths to look for generators packages */
@@ -173,16 +175,17 @@ export function findPackagesIn(searchPaths: string[], packagePatterns: string[],
  *                                               globally-installed generators.
  * @param {boolean} [options.filterPaths = false] - Remove paths that don't ends
  *                       with a supported path (don't touch at NODE_PATH paths).
+ * @param {string} [options.cwd = process.cwd()] - The folder of the local paths.
  * @return {Array} lookup paths
  */
-export function getNpmPaths(options: { localOnly?: boolean; filterPaths?: boolean } = {}): string[] {
+export function getNpmPaths(options: { localOnly?: boolean; filterPaths?: boolean; cwd?: string } = {}): string[] {
   // Resolve signature where options is boolean (localOnly).
   if (typeof options === 'boolean') {
     options = { localOnly: options };
   }
 
   // Start with the local paths.
-  let paths = getLocalNpmPaths();
+  let paths = getLocalNpmPaths(options.cwd);
 
   // Append global paths, unless they should be excluded.
   if (!options.localOnly) {
@@ -197,22 +200,19 @@ export function getNpmPaths(options: { localOnly?: boolean; filterPaths?: boolea
  * @private
  * @return {Array} lookup paths
  */
-function getLocalNpmPaths(): string[] {
+function getLocalNpmPaths(cwd = process.cwd()): string[] {
   const paths: string[] = [];
 
   // Walk up the CWD and add `node_modules/` folder lookup on each level
-  process
-    .cwd()
-    .split(sep)
-    .forEach((part, index, parts) => {
-      let lookup = join(...parts.slice(0, index + 1), 'node_modules');
+  cwd.split(sep).forEach((part, index, parts) => {
+    let lookup = join(...parts.slice(0, index + 1), 'node_modules');
 
-      if (!win32) {
-        lookup = `/${lookup}`;
-      }
+    if (!win32) {
+      lookup = `/${lookup}`;
+    }
 
-      paths.push(lookup);
-    });
+    paths.push(lookup);
+  });
 
   return [...new Set(paths.toReversed())];
 }
