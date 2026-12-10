@@ -524,6 +524,20 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
     const options = getComposeOptions(...arguments_) as ComposeOptions<G>;
     const { schedule: passedSchedule = true, ...instantiateOptions } = options;
 
+    // A generator unique by its namespace, composed again, is found in the composed store before another one is created.
+    const generatorOptions: Record<string, any> = { ...this.sharedOptions, ...instantiateOptions.generatorOptions };
+    const namespace =
+      typeof generator === 'string' && toNamespace(generator) && !generatorOptions.help ? this.findMeta(generator)?.namespace : undefined;
+    if (namespace) {
+      const root = resolve(generatorOptions.destinationRoot ?? this.cwd);
+      const composed = this.composedStore.findUniqueGenerator(namespace, root);
+      // Another generator may be unique by this namespace: only a generator of this namespace is returned.
+      if (composed?.options.namespace === namespace) {
+        debug(`Using existing generator for namespace ${namespace}`);
+        return composed as G;
+      }
+    }
+
     const generatorInstance = await this.create(generator, instantiateOptions);
     // Convert to function to keep type compatibility with old @yeoman/types where schedule is boolean only
     const schedule: (gen: G) => boolean = typeof passedSchedule === 'function' ? passedSchedule : () => passedSchedule;

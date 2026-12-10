@@ -76,6 +76,13 @@ export class ComposedStore {
     return this.uniqueByPathMap.get(root)!;
   }
 
+  /**
+   * Finds the generator kept for `uniqueBy`: the one unique globally, else the one at `root`. It adds no root to the store.
+   */
+  findUniqueGenerator(uniqueBy: string, root: string): BaseGenerator | undefined {
+    return this.uniqueGloballyMap.get(uniqueBy) ?? this.uniqueByPathMap.get(root)?.get(uniqueBy);
+  }
+
   findFeature<T = unknown>(featureName: string): Array<{ generatorId: string; feature: T }> {
     return Object.entries(this.generators)
       .map(([generatorId, generator]) => {
