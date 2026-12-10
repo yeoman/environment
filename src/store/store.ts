@@ -174,8 +174,8 @@ const namespaceOfPackage = (packageName: string): string | undefined => {
  */
 export default class Store {
   private readonly _meta: Record<string, StoreGeneratorMeta> = {};
-  // Cache parsed package.json by packagePath
-  private readonly _packagesJson = new Map<string, unknown>();
+  // Cache parsed package.json by packagePath, shared with the clones
+  private _packagesJson = new Map<string, unknown>();
   // Store packages paths by ns
   private readonly _packagesPaths: Record<string, string[]> = {};
   // Store packages ns
@@ -225,12 +225,14 @@ export default class Store {
 
   /**
    * A copy of the store with the same generators, packages and lookup options, whose metas default to the given
-   * environment. The generators already imported are shared, what is added after cloning goes only to its store.
+   * environment. The generators already imported and the package.json files read are shared, what is added after cloning
+   * goes only to its store.
    * @param environment - The environment of the clone, the environment of the store if omitted
    * @param options - Lookup options of the clone, merged over the ones of the store
    */
   clone(environment: BaseEnvironment | undefined = this.environment, options?: StoreSharedLookupOptions): Store {
     const store = new Store(environment, { ...this.lookupOptions, ...options });
+    store._packagesJson = this._packagesJson;
     for (const [namespace, meta] of Object.entries(this._meta)) {
       const operations = getOperations(meta);
       store._meta[namespace] = setOperations(

@@ -103,6 +103,14 @@ describe('Store', async () => {
       expect(meta1?.getPackageJson?.()).toBe(meta2?.getPackageJson?.());
     });
 
+    it('shares the cache with the clones of the store', () => {
+      const packagePath = path.join(__dirname, 'fixtures/generator-mocha');
+      const packageJson = store.add({ namespace: 'mocha:app', resolved: '/foo/path', packagePath }, {}).getPackageJson?.();
+      const clone = store.clone();
+      expect(clone.getMeta('mocha:app')!.getPackageJson?.()).toBe(packageJson);
+      expect(clone.getPackageMeta('mocha')!.getPackageJson()).toBe(packageJson);
+    });
+
     it('returns undefined if packagePath is not set', () => {
       const meta = store.add({ namespace: 'foo:module', resolved: '/foo/path' }, {});
       expect(meta?.getPackageJson?.()).toBeUndefined();
