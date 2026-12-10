@@ -17,7 +17,8 @@ export const commitSharedFsTask = async ({
   sharedFs,
 }: {
   adapter: InputOutputAdapter;
-  conflicterOptions?: ConflicterOptions;
+  /** With `skipYoResolve`, the `.yo-resolve` files are ignored. */
+  conflicterOptions?: ConflicterOptions & { skipYoResolve?: boolean };
   sharedFs: Store<MemFsEditorFile>;
 }) => {
   debug('Running commitSharedFsTask');
@@ -25,7 +26,7 @@ export const commitSharedFsTask = async ({
   const { createConflicterTransform, createYoResolveTransform, forceYoFiles } = await import('@yeoman/conflicter');
   await sharedFs.pipeline(
     { filter: (file: MemFsEditorFile) => isFilePending(file) || file.path.endsWith('.yo-resolve') },
-    createYoResolveTransform(),
+    ...(conflicterOptions?.skipYoResolve ? [] : [createYoResolveTransform()]),
     forceYoFiles(),
     createConflicterTransform(adapter, conflicterOptions),
     createCommitTransform(),
