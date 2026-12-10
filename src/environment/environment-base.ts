@@ -198,6 +198,8 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
   private contextStore: Map<string, Map<string, any>> = new Map();
   /** Aborts the run when the adapter has no signal to abort: `signal` and `abort` are optional members of an adapter. */
   private readonly runAbortController = new AbortController();
+  /** The generators notified of the next run, and of the next end, of the environment. */
+  private readonly generatorsToNotify = { run: new Set<BaseGenerator>(), end: new Set<BaseGenerator>() };
 
   /** The listeners of the environment on its mem-fs, removed once its run settles. */
   private readonly sharedFsListeners = new Set<(filePath: string) => void>();
@@ -206,6 +208,16 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
     super();
 
     this.setMaxListeners(100);
+    // One listener for all the generators.
+    for (const [event, generators] of Object.entries(this.generatorsToNotify)) {
+      this.on(event, () => {
+        const notified = [...generators];
+        generators.clear();
+        for (const generator of notified) {
+          generator.emit(event);
+        }
+      });
+    }
 
     const {
       cwd = process.cwd(),
@@ -589,8 +601,8 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
     const runGenerator = async () => {
       if (generator.queueTasks) {
         // Generator > 5
-        this.once('run', () => generator.emit('run'));
-        this.once('end', () => generator.emit('end'));
+        this.generatorsToNotify.run.add(generator);
+        this.generatorsToNotify.end.add(generator);
         await generator.queueTasks();
         return;
       }

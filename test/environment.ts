@@ -1385,3 +1385,69 @@ describe('Environment with an adapter without signal or abort', () => {
     expect(await settleWithin(env.run('failing:run'))).toBe('rejected: some error');
   });
 });
+
+describe('Environment notifying its generators of its run and end', () => {
+  // More generators than the listeners an emitter takes without a warning.
+  const count = 120;
+  let received: Map<string, string[]>;
+  let listeners: { run: number; end: number } | undefined;
+  let env: Environment;
+
+  const createGenerator = (queueTasks?: (env: Environment) => Promise<void>) =>
+    class extends events.EventEmitter {
+      options: any;
+      env: any;
+
+      constructor(_arguments: string[], options: any) {
+        super();
+        this.options = options;
+        this.env = options.env;
+        received.set(options.namespace, []);
+        for (const event of ['run', 'end']) {
+          this.on(event, () => received.get(options.namespace)!.push(event));
+        }
+      }
+
+      destinationRoot() {
+        return this.env.cwd;
+      }
+
+      async queueTasks() {
+        await queueTasks?.(this.env);
+      }
+    };
+
+  beforeEach(() => {
+    received = new Map();
+    listeners = undefined;
+    env = new Environment({ adapter: new TestAdapter(), skipInstall: true });
+    env.register(
+      createGenerator(async env => {
+        // Queued before the run starts, and during it.
+        for (let index = 0; index < count; index++) {
+          await env.composeWith(`queued:generator${index}`, { schedule: false });
+          await env.composeWith(`scheduled:generator${index}`);
+        }
+
+        listeners = { run: env.listenerCount('run'), end: env.listenerCount('end') };
+      }) as any,
+      { namespace: 'root:app' },
+    );
+    for (let index = 0; index < count; index++) {
+      env.register(createGenerator() as any, { namespace: `queued:generator${index}` });
+      env.register(createGenerator() as any, { namespace: `scheduled:generator${index}` });
+    }
+  });
+
+  it('notifies the generators queued before the run of its run and end', async () => {
+    await env.run('root:app');
+    expect(received.get('root:app')).toEqual(['run', 'end']);
+    expect(received.get(`queued:generator${count - 1}`)).toEqual(['run', 'end']);
+    expect(received.get(`scheduled:generator${count - 1}`)).toContain('end');
+  });
+
+  it('listens to them once for all its generators', async () => {
+    await env.run('root:app');
+    expect(listeners).toEqual({ run: 1, end: 1 });
+  });
+});
