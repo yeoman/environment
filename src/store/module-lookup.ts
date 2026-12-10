@@ -217,13 +217,34 @@ function getLocalNpmPaths(): string[] {
   return [...new Set(paths.toReversed())];
 }
 
+/** The global npm lookup directories found in the process, by what they are found from. */
+const globalNpmPaths = new Map<string, string[]>();
+
 /**
- * Get the global npm lookup directories
- * Reference: https://nodejs.org/api/modules.html
+ * Get the global npm lookup directories, found once per process for the same environment: finding them runs yarn and npm.
  * @private
  * @return {Array} lookup paths
  */
 function getGlobalNpmPaths(filterPaths = true): string[] {
+  // The variables read, the PATH and the cwd the commands run with, and the script of the process.
+  const { NVM_HOME, APPDATA, NVM_PATH, NODE_PATH, PNPM_HOME, PATH } = process.env;
+  const key = JSON.stringify([filterPaths, NVM_HOME, APPDATA, NVM_PATH, NODE_PATH, PNPM_HOME, PATH, process.cwd(), process.argv[1]]);
+  let paths = globalNpmPaths.get(key);
+  if (!paths) {
+    paths = findGlobalNpmPaths(filterPaths);
+    globalNpmPaths.set(key, paths);
+  }
+
+  return [...paths];
+}
+
+/**
+ * Find the global npm lookup directories
+ * Reference: https://nodejs.org/api/modules.html
+ * @private
+ * @return {Array} lookup paths
+ */
+function findGlobalNpmPaths(filterPaths: boolean): string[] {
   let paths: string[] = [];
 
   // Node.js will search in the following list of GLOBAL_FOLDERS:
