@@ -563,6 +563,82 @@ for (const generatorVersion of allVersions) {
           expect(composed).toBe(await env.composeWith('stub'));
         });
       });
+
+      describe('when a generator unique by its namespace is composed again', () => {
+        // An existing folder: the generator creates its root.
+        const otherRoot = path.join(__dirname, 'fixtures');
+        const composeOptionsAt = (destinationRoot: string) => ({ generatorOptions: { destinationRoot } }) as any;
+        let constructed: number;
+
+        beforeEach(function () {
+          if (isLegacyVersion(generatorVersion)) {
+            this.skip();
+            return;
+          }
+
+          constructed = 0;
+          const createCountedGenerator = (features?: GeneratorFeatures, movedTo?: string) =>
+            class extends Generator {
+              constructor(arguments_?: string[], options?: GeneratorOptions) {
+                // A generator may move to another root in its constructor.
+                super(arguments_, movedTo ? { ...options!, destinationRoot: movedTo } : options, {
+                  uniqueBy: options?.namespace,
+                  ...features,
+                });
+                constructed++;
+              }
+
+              aTask() {}
+            };
+          env.register(createCountedGenerator(), { namespace: 'counted' });
+          env.register(createCountedGenerator({ uniqueGlobally: true }), { namespace: 'counted:global' });
+          env.register(createCountedGenerator({}, otherRoot), { namespace: 'counted:moved' });
+          // Unique by the namespace of another generator, which is not unique.
+          env.register(createCountedGenerator({ uniqueBy: 'counted:target' }), { namespace: 'counted:impostor' });
+          env.register(createCountedGenerator({ uniqueBy: undefined }), { namespace: 'counted:target' });
+        });
+
+        it('should not create it again for the same root', async function () {
+          const composed = await env.composeWith('counted');
+          expect(await env.composeWith('counted', composeOptionsAt(env.cwd))).toBe(composed);
+          expect(constructed).toBe(1);
+        });
+
+        it('should create it once for each root', async function () {
+          const composed = await env.composeWith('counted');
+          const composedInOtherRoot = await env.composeWith('counted', composeOptionsAt(otherRoot));
+          expect(composedInOtherRoot).not.toBe(composed);
+          expect(await env.composeWith('counted', composeOptionsAt(otherRoot))).toBe(composedInOtherRoot);
+          expect(constructed).toBe(2);
+        });
+
+        it('should not create it again for another root when it is unique globally', async function () {
+          const composed = await env.composeWith('counted:global');
+          expect(await env.composeWith('counted:global', composeOptionsAt(otherRoot))).toBe(composed);
+          expect(constructed).toBe(1);
+        });
+
+        it('should find it at the root its constructor moved it to', async function () {
+          const composed = await env.composeWith('counted:moved');
+          expect(composed.destinationRoot()).toBe(otherRoot);
+          expect(await env.composeWith('counted:moved', composeOptionsAt(otherRoot))).toBe(composed);
+          expect(constructed).toBe(1);
+        });
+
+        it('should not return a generator of another namespace unique by this one', async function () {
+          const impostor = await env.composeWith('counted:impostor');
+          const composed = await env.composeWith('counted:target');
+          expect(composed).not.toBe(impostor);
+          expect(composed.options.namespace).toBe('counted:target');
+          expect(constructed).toBe(2);
+        });
+
+        it('should create it again for the help', async function () {
+          await env.composeWith('counted');
+          await env.composeWith('counted', { generatorOptions: { help: true } });
+          expect(constructed).toBe(2);
+        });
+      });
     });
 
     describe('#run()', () => {
