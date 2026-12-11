@@ -27,7 +27,7 @@ import { isFilePending } from 'mem-fs-editor/state';
 import { type FilePipelineTransform, filePipeline, transform } from '@yeoman/transform';
 import { type YeomanNamespace, toNamespace } from '@yeoman/namespace';
 import chalk from 'chalk';
-import type { ConflicterOptions } from '@yeoman/conflicter';
+import type { ConflicterOptions, ConflicterTransformsOptions } from '@yeoman/conflicter';
 import { ComposedStore } from './composed-store.ts';
 import { type LookupOptions, Store, type StoreGeneratorMeta, type StoreSharedLookupOptions } from '../store/index.ts';
 import type YeomanCommand from '../cli/command.ts';
@@ -180,7 +180,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
   logCwd: string;
   adapter: QueuedAdapter;
   sharedFs: MemFs<MemFsEditorFile>;
-  conflicterOptions?: ConflicterOptions;
+  conflicterOptions?: ConflicterTransformsOptions;
 
   readonly sharedOptions: Record<string, any>;
   readonly options: EnvironmentOptions;

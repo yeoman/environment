@@ -34,4 +34,13 @@ describe('commitSharedFsTask()', () => {
     await commitSharedFsTask({ adapter: new TestAdapter(), conflicterOptions: { cwd: project, skipYoResolve: true }, sharedFs });
     expect(existsSync(join(project, 'generated.txt'))).toBe(true);
   });
+  it('reads the .yo-resolve file with its name', async () => {
+    writeFileSync(join(project, '.yo-resolve-custom'), 'generated.txt force\n');
+    await commitSharedFsTask({
+      adapter: new TestAdapter(),
+      conflicterOptions: { cwd: project, yoResolveFileName: '.yo-resolve-custom' },
+      sharedFs,
+    });
+    expect(existsSync(join(project, 'generated.txt'))).toBe(true);
+  });
 });
