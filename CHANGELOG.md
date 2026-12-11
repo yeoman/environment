@@ -1,5 +1,27 @@
 # Changelog
 
+## [8.10.1](https://github.com/yeoman/environment/compare/v8.10.0...v8.10.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* commit through the transforms and the filter of the conflicter ([#918](https://github.com/yeoman/environment/issues/918)) ([986b800](https://github.com/yeoman/environment/commit/986b800118ec1f73cb75cd140c9f3473f8acc86e))
+* honor skipYoResolve in the commit ([#909](https://github.com/yeoman/environment/issues/909)) ([c4a98c1](https://github.com/yeoman/environment/commit/c4a98c18e9ee9bda0b453c8622491c8b975f36c0))
+* look up local generators and resolve relative paths from the cwd of the environment ([#906](https://github.com/yeoman/environment/issues/906)) ([f63adb5](https://github.com/yeoman/environment/commit/f63adb53a3780194381b6447c644e2508ce5042f))
+* notify the generators of the run and the end through one listener each ([#910](https://github.com/yeoman/environment/issues/910)) ([98b1f70](https://github.com/yeoman/environment/commit/98b1f70baa7ba62d767c2bb25d46f7e7a131c2da))
+* pass the arguments and options of the legacy composeWith signatures ([#911](https://github.com/yeoman/environment/issues/911)) ([01be5f4](https://github.com/yeoman/environment/commit/01be5f4e34e3ff9e328a65bc92e1a36797ba052d))
+* point the types of the package at index.d.ts ([#913](https://github.com/yeoman/environment/issues/913)) ([3a773ef](https://github.com/yeoman/environment/commit/3a773ef70c2b32a6741c71b83fdcd20cc9931f15))
+* release the listeners of a run on the adapter and the mem-fs once it settles ([#905](https://github.com/yeoman/environment/issues/905)) ([7f49237](https://github.com/yeoman/environment/commit/7f4923701d8f296af9125434f05a3cf7b21fdc8a))
+* settle the run when the adapter has no signal or cannot abort ([#908](https://github.com/yeoman/environment/issues/908)) ([28d9371](https://github.com/yeoman/environment/commit/28d937172d7c65ad096a996fee9dc238655552ac))
+* **store:** log the generators a lookup cannot register through the adapter ([#914](https://github.com/yeoman/environment/issues/914)) ([564408a](https://github.com/yeoman/environment/commit/564408a2c01c88aa2ed469359360fce3bf7bcbd5))
+
+
+### Performance Improvements
+
+* find a generator unique by its namespace before creating it again ([#916](https://github.com/yeoman/environment/issues/916)) ([bdb5c2b](https://github.com/yeoman/environment/commit/bdb5c2b2322cb0867802ccff072b7447b197228e))
+* **store:** find the global npm paths once per process for the same environment ([#907](https://github.com/yeoman/environment/issues/907)) ([06f3fb5](https://github.com/yeoman/environment/commit/06f3fb54fa681db92667633196ef0c036d1cb00c))
+* **store:** share the package.json cache of a store with its clones ([#912](https://github.com/yeoman/environment/issues/912)) ([bff2203](https://github.com/yeoman/environment/commit/bff2203b1498ad4feedc0e7e45bebd231cd2c3a6))
+
 ## [8.10.0](https://github.com/yeoman/environment/compare/v8.9.1...v8.10.0) (2026-12-07)
 
 
