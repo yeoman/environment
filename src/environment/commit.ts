@@ -21,13 +21,10 @@ export const commitSharedFsTask = async ({
 }) => {
   debug('Running commitSharedFsTask');
   // The conflicter is loaded by the commit only.
-  const [{ createConflicterFilter, createConflicterTransforms }, { createCommitTransform }] = await Promise.all([
+  const [{ createConflicterTransforms }, { createCommitTransform }] = await Promise.all([
     import('@yeoman/conflicter'),
     import('@yeoman/conflicter/commit'),
   ]);
-  await sharedFs.pipeline(
-    { filter: createConflicterFilter(conflicterOptions) },
-    ...createConflicterTransforms(adapter, conflicterOptions),
-    createCommitTransform(),
-  );
+  // The transforms check only the pending files, and forward the others to the commit.
+  await sharedFs.pipeline(...createConflicterTransforms(adapter, conflicterOptions), createCommitTransform());
 };
