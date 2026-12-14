@@ -937,7 +937,7 @@ export default class EnvironmentBase extends EventEmitter implements BaseEnviron
 
       Object.assign(this.options, removePropertiesWithNullishValues(pick(options, ['skipInstall', 'nodePackageManager'])));
       this.logCwd = options.logCwd ?? this.logCwd;
-      const conflicterOptionsProperties = ['force', 'bail', 'ignoreWhitespace', 'dryRun', 'skipYoResolve'];
+      const conflicterOptionsProperties = ['force', 'bail', 'ignoreWhitespace', 'dryRun', 'skipYoResolve', 'record'];
       this.conflicterOptions = defaults({}, pick(this.options, conflicterOptionsProperties), pick(options, conflicterOptionsProperties));
       this.conflicterOptions.cwd = this.logCwd;
 

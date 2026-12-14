@@ -735,6 +735,17 @@ for (const generatorVersion of allVersions) {
         });
       });
 
+      it('passes the record option on to the conflicter', async function () {
+        await env.run(['stub:run'], { record: { contents: true } });
+        expect(env.conflicterOptions?.record).toEqual({ contents: true });
+      });
+
+      it('passes the record option of the environment on to the conflicter', async function () {
+        env.options.record = true;
+        await env.run(['stub:run']);
+        expect(env.conflicterOptions?.record).toBe(true);
+      });
+
       it('can take string as args', async function () {
         const arguments_ = 'stub:run module';
         return env.run(arguments_).then(() => {
