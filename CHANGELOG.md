@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.11.0](https://github.com/yeoman/environment/compare/v8.10.1...v8.11.0) (2026-12-14)
+
+
+### Features
+
+* commit with the commit transform of @yeoman/conflicter ([#923](https://github.com/yeoman/environment/issues/923)) ([2b9f078](https://github.com/yeoman/environment/commit/2b9f078558761a2fe82422798810142c8ea4c505))
+
 ## [8.10.1](https://github.com/yeoman/environment/compare/v8.10.0...v8.10.1) (2026-12-11)
 
 
