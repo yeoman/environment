@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.12.0](https://github.com/yeoman/environment/compare/v8.11.0...v8.12.0) (2026-12-14)
+
+
+### Features
+
+* pass the record option on to the conflicter ([#925](https://github.com/yeoman/environment/issues/925)) ([c6d2f3f](https://github.com/yeoman/environment/commit/c6d2f3ffd8482d2c1425cae88678068644bc2fc3))
+
 ## [8.11.0](https://github.com/yeoman/environment/compare/v8.10.1...v8.11.0) (2026-12-14)
 
 
