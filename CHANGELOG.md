@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.12.1](https://github.com/yeoman/environment/compare/v8.12.0...v8.12.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* rename the --whitespace option to --ignore-whitespace, the option of the conflicter ([#928](https://github.com/yeoman/environment/issues/928)) ([a758a09](https://github.com/yeoman/environment/commit/a758a091f85b32a7ec61d5c3950e914723fbd2ef))
+
 ## [8.12.0](https://github.com/yeoman/environment/compare/v8.11.0...v8.12.0) (2026-12-14)
 
 
