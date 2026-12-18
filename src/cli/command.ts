@@ -126,7 +126,7 @@ export const addEnvironmentOptions = (command = new YeomanCommand()) =>
     /* Conflicter options */
     .option('--force', 'Override every file', false)
     .option('--dry-run', 'Print conflicts', false)
-    .option('--whitespace', 'Whitespace changes will not trigger conflicts', false)
+    .option('--ignore-whitespace', 'Whitespace changes will not trigger conflicts', false)
     .option('--bail', 'Fail on first conflict', false)
     .option('--skip-yo-resolve', 'Ignore .yo-resolve files', false)
     /* Hidden options, used for api */

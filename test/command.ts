@@ -2,6 +2,7 @@ import path, { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, exnode, expect, it } from 'expect-node';
 import { TestAdapter } from 'yeoman-test';
+import { addEnvironmentOptions } from '../src/cli/command.ts';
 import { prepareCommand } from '../src/cli/commands.ts';
 import Environment from '../src/index.ts';
 
@@ -48,6 +49,18 @@ describe('environment (command)', () => {
         );
         expect(getRepository(environment).install).toHaveBeenCalledWith(['generator-commands']);
       });
+    });
+  });
+
+  describe('addEnvironmentOptions()', () => {
+    it('parses --ignore-whitespace as the ignoreWhitespace option of the conflicter', () => {
+      const command = addEnvironmentOptions().parse(['--ignore-whitespace'], { from: 'user' });
+      expect(command.opts().ignoreWhitespace).toBe(true);
+    });
+
+    it('does not ignore whitespace by default', () => {
+      const command = addEnvironmentOptions().parse([], { from: 'user' });
+      expect(command.opts().ignoreWhitespace).toBe(false);
     });
   });
 
